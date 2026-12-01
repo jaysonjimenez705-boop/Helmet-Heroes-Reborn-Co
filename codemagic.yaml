@@ -1,0 +1,24 @@
+workflows:
+  ios-unsigned-build:
+    name: Helmet Heroes Reborn Co - iOS build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Build for iOS
+        script: |
+          xcodebuild -project HelmetHeroesRebornCo.xcodeproj \
+            -scheme HelmetHeroesRebornCo \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - build/Build/Products/Release-iphoneos/*.app
