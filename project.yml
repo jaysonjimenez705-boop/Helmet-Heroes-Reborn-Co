@@ -1,0 +1,21 @@
+name: HelmetHeroesRebornCo
+options:
+  bundleIdPrefix: com.helmetheroes
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  HelmetHeroesRebornCo:
+    type: application
+    platform: iOS
+    sources:
+      - path: HelmetHeroesRebornCo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.helmetheroes.rebornco
+        PRODUCT_NAME: Helmet Heroes Reborn Co
+        INFOPLIST_KEY_CFBundleDisplayName: Helmet Heroes Reborn Co
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
