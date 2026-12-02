@@ -23,20 +23,45 @@ struct ContentView: View {
 
     private func sendKey(_ key: String, isDown: Bool) {
         guard let webView else { return }
-        let event = isDown ? "keydown" : "keyup"
+
+        let eventType = isDown ? "keydown" : "keyup"
+        let quotedKey = key.jsQuoted
+
         let js = """
         (() => {
-          const key = (key.jsQuoted);
-          const codeMap = {ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', ArrowLeft:'ArrowLeft', ArrowRight:'ArrowRight', ' ':'Space', z:'KeyZ', x:'KeyX'};
-          const event = new KeyboardEvent('(event)', {
-            key, code: codeMap[key] || key, bubbles: true, cancelable: true
+          const key = \(quotedKey);
+          const eventType = "\(eventType)";
+          const codeMap = {
+            ArrowUp: "ArrowUp",
+            ArrowDown: "ArrowDown",
+            ArrowLeft: "ArrowLeft",
+            ArrowRight: "ArrowRight",
+            " ": "Space",
+            z: "KeyZ",
+            x: "KeyX"
+          };
+
+          const keyboardEvent = new KeyboardEvent(eventType, {
+            key: key,
+            code: codeMap[key] || key,
+            bubbles: true,
+            cancelable: true
           });
-          document.dispatchEvent(event);
-          document.activeElement?.dispatchEvent(new KeyboardEvent('(event)', {
-            key, code: codeMap[key] || key, bubbles: true, cancelable: true
-          }));
+
+          document.dispatchEvent(keyboardEvent);
+
+          const activeElement = document.activeElement;
+          if (activeElement && activeElement !== document) {
+            activeElement.dispatchEvent(new KeyboardEvent(eventType, {
+              key: key,
+              code: codeMap[key] || key,
+              bubbles: true,
+              cancelable: true
+            }));
+          }
         })();
         """
+
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 }
