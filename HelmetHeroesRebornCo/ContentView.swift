@@ -25,40 +25,27 @@ struct ContentView: View {
         guard let webView else { return }
 
         let eventType = isDown ? "keydown" : "keyup"
-        let quotedKey = key.jsQuoted
 
         let js = """
         (() => {
-          const key = \(quotedKey);
-          const eventType = "\(eventType)";
-          const codeMap = {
-            ArrowUp: "ArrowUp",
-            ArrowDown: "ArrowDown",
-            ArrowLeft: "ArrowLeft",
-            ArrowRight: "ArrowRight",
-            " ": "Space",
-            z: "KeyZ",
-            x: "KeyX"
-          };
+            const key = \(key.jsQuoted);
+            const eventType = "\(eventType)";
+            const codeMap = {
+                ArrowUp: "ArrowUp",
+                ArrowDown: "ArrowDown",
+                ArrowLeft: "ArrowLeft",
+                ArrowRight: "ArrowRight",
+                " ": "Space",
+                z: "KeyZ",
+                x: "KeyX"
+            };
 
-          const keyboardEvent = new KeyboardEvent(eventType, {
-            key: key,
-            code: codeMap[key] || key,
-            bubbles: true,
-            cancelable: true
-          });
-
-          document.dispatchEvent(keyboardEvent);
-
-          const activeElement = document.activeElement;
-          if (activeElement && activeElement !== document) {
-            activeElement.dispatchEvent(new KeyboardEvent(eventType, {
-              key: key,
-              code: codeMap[key] || key,
-              bubbles: true,
-              cancelable: true
+            document.dispatchEvent(new KeyboardEvent(eventType, {
+                key: key,
+                code: codeMap[key] || key,
+                bubbles: true,
+                cancelable: true
             }));
-          }
         })();
         """
 
@@ -68,8 +55,11 @@ struct ContentView: View {
 
 private extension String {
     var jsQuoted: String {
-        let data = try? JSONSerialization.data(withJSONObject: [self], options: [])
-        let array = data.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        let data = try? JSONSerialization.data(withJSONObject: [self])
+        let array = data.flatMap {
+            String(data: $0, encoding: .utf8)
+        } ?? "[\"\"]"
+
         return String(array.dropFirst().dropLast())
     }
 }
@@ -77,16 +67,58 @@ private extension String {
 struct GameWebView: UIViewRepresentable {
     @Binding var webView: WKWebView?
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView(frame: .zero)
+
         view.isOpaque = false
         view.backgroundColor = .black
         view.scrollView.isScrollEnabled = true
-        view.configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
-        view.load(URLRequest(url: URL(string: "https://www.helmet-heroes.com/")!))
-        DispatchQueue.main.async { webView = view }
+
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
+
+        context.coordinator.webView = view
+
+        view.load(URLRequest(
+            url: URL(string: "https://www.helmet-heroes.com/")!
+        ))
+
+        DispatchQueue.main.async {
+            webView = view
+        }
+
         return view
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        weak var webView: WKWebView?
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+
+            if navigationAction.targetFrame == nil {
+                webView.load(navigationAction.request)
+            }
+
+            return nil
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            decisionHandler(.allow)
+        }
+    }
 }
